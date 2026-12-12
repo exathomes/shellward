@@ -74,6 +74,10 @@ console.log('\n--- 路径保护检查 ---')
 
   const r3 = guard.checkPath('/tmp/output.txt', 'write')
   test('普通路径 → 放行', r3.allowed)
+  test('Windows absolute path', !guard.checkPath('C:\\project\\.env', 'write').allowed)
+  test('Windows relative path', !guard.checkPath('project\\.env.local', 'delete').allowed)
+  test('Windows ordinary file', guard.checkPath('C:\\project\\output.txt', 'write').allowed)
+  test('POSIX absolute path on any host', !guard.checkPath('/etc/passwd', 'write').allowed)
 }
 
 // === 4. Data Scanner (PII) ===
