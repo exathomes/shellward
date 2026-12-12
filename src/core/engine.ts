@@ -6,7 +6,7 @@
 //   guard.checkCommand('rm -rf /')  → { allowed: false, reason: '...' }
 
 import { randomBytes } from 'crypto'
-import { resolve } from 'path'
+import { posix, resolve, win32 } from 'path'
 import { homedir } from 'os'
 import { DANGEROUS_COMMANDS, splitCommands } from '../rules/dangerous-commands.js'
 import { TOOL_POISONING_RULES } from '../rules/tool-poisoning.js'
@@ -843,7 +843,15 @@ function normalizePath(p: string): string {
   const expanded = p.startsWith('~')
     ? p.replace(/^~/, homedir() || process.env.HOME || '/root')
     : p
-  try { return resolve(expanded) } catch { return expanded }
+  // Tool paths can come from a different OS. Rules use forward slashes.
+  const portable = expanded.replace(/\\/g, '/')
+  try {
+    if (portable.startsWith('/')) return posix.normalize(portable)
+    if (/^[a-z]:\//i.test(portable)) return win32.normalize(portable).replace(/\\/g, '/')
+    return resolve(portable).replace(/\\/g, '/')
+  } catch {
+    return portable
+  }
 }
 
 function truncate(s: string, max: number): string {
